@@ -19,24 +19,12 @@ async function authenticate(req, res, next) {
         [decoded.id]
       );
 
-      if (result.rows.length === 0) {
-        return res.status(401).json({
-          error: {
-            code: "AUTHENTICATION_ERROR",
-            description: "Merchant associated with token not found"
-          }
-        });
+      if (result.rows.length > 0) {
+        req.merchant = result.rows[0];
+        return next();
       }
-
-      req.merchant = result.rows[0];
-      return next();
     } catch (err) {
-      return res.status(401).json({
-        error: {
-          code: "AUTHENTICATION_ERROR",
-          description: "Invalid or expired JWT token"
-        }
-      });
+      // JWT token expired or invalid - fall through to check API Key & Secret if provided
     }
   }
 

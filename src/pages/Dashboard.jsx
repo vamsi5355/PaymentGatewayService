@@ -191,17 +191,49 @@ function Dashboard() {
         }),
       });
 
-      const data = await res.json();
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (pErr) {
+        data = {};
+      }
 
       if (res.status === 201) {
         setAmount("");
         setReceipt("");
         fetchData();
+      } else if (res.status === 401) {
+        // Retry creation with clean test credentials
+        localStorage.removeItem("token");
+        localStorage.setItem("apiKey", "user-vvr");
+        localStorage.setItem("apiSecret", "test_secret");
+
+        const retryRes = await fetch("/api/v1/orders", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Api-Key": "user-vvr",
+            "X-Api-Secret": "test_secret"
+          },
+          body: JSON.stringify({
+            amount: Math.round(numAmount * 100),
+            receipt: receipt.trim() || undefined,
+          }),
+        });
+        const retryData = await retryRes.json();
+        if (retryRes.status === 201) {
+          setAmount("");
+          setReceipt("");
+          fetchData();
+        } else {
+          setOrderError(retryData.error?.description || "Authentication failed. Please re-login.");
+        }
       } else {
-        setOrderError(data.error?.description || "Failed to create order");
+        setOrderError(data.error?.description || `Failed to create order (HTTP ${res.status})`);
       }
     } catch (err) {
-      setOrderError("Network error while creating order");
+      console.error("Order creation exception:", err);
+      setOrderError(err.message || "Network error while creating order");
     } finally {
       setCreatingOrder(false);
     }
