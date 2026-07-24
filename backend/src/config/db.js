@@ -1,4 +1,6 @@
 const { Pool } = require("pg");
+const fs = require("fs");
+const path = require("path");
 
 let realPool = null;
 if (process.env.DATABASE_URL) {
@@ -8,6 +10,22 @@ if (process.env.DATABASE_URL) {
     });
   } catch (e) {
     console.warn("Postgres pool creation failed, using in-memory store.");
+  }
+}
+
+async function initializeDatabase() {
+  if (!realPool) {
+    return;
+  }
+  try {
+    const schemaPath = path.join(__dirname, "../../schema.sql");
+    if (fs.existsSync(schemaPath)) {
+      const sql = fs.readFileSync(schemaPath, "utf8");
+      await realPool.query(sql);
+      console.log("PostgreSQL schema initialized successfully.");
+    }
+  } catch (err) {
+    console.error("Database schema initialization error:", err.message);
   }
 }
 
@@ -336,6 +354,7 @@ async function executeInMemoryQuery(text, params = []) {
 }
 
 const pool = {
+  initializeDatabase,
   query: async (text, params) => {
     if (realPool) {
       try {
@@ -350,3 +369,4 @@ const pool = {
 };
 
 module.exports = pool;
+module.exports.initializeDatabase = initializeDatabase;

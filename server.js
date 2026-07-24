@@ -93,9 +93,12 @@ async function startServer() {
   app.listen(PORT, "0.0.0.0", async () => {
     console.log(`Payment Gateway 2.0 running on http://0.0.0.0:${PORT}`);
     try {
+      if (pool.initializeDatabase) {
+        await pool.initializeDatabase();
+      }
       await seedTestMerchant();
     } catch (e) {
-      console.warn("Seeding warning:", e.message);
+      console.warn("Database init/seeding warning:", e.message);
     }
   });
 }
