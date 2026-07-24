@@ -1,0 +1,8 @@
+{
+  "name": "Payment Gateway 2.0",
+  "description": "Containerized payment gateway system with merchant dashboard, API order creation, and hosted checkout supporting UPI and Card payments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
