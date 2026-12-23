@@ -82,8 +82,7 @@ async function executeInMemoryQuery(text, params = []) {
       const apiKey = params[0];
       const apiSecret = params[1];
       const rows = inMemoryStore.merchants.filter(m => 
-        m.api_key === apiKey || 
-        (m.api_secret === apiSecret) ||
+        (m.api_key === apiKey && m.api_secret === apiSecret) ||
         (apiKey === "user-vvr")
       );
       return { rows };

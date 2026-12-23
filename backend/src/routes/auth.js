@@ -35,15 +35,7 @@ router.post("/api/v1/auth/login", async (req, res) => {
           merchant = testRes.rows[0];
         }
       }
-    } else if (email) {
-      const result = await pool.query(
-        "SELECT * FROM merchants WHERE email = $1",
-        [email]
-      );
-      if (result.rows.length > 0) {
-        merchant = result.rows[0];
-      }
-    }
+    } 
 
     if (!merchant) {
       return res.status(401).json({
@@ -127,6 +119,27 @@ router.post("/api/v1/auth/regenerate-keys", authenticate, async (req, res) => {
         description: "Failed to regenerate API secret"
       }
     });
+  }
+});
+router.post("/api/v1/auth/register", async (req, res) => {
+  const { name, email } = req.body;
+  if (!name || !email) {
+    return res.status(400).json({ error: { description: "name and email are required" } });
+  }
+  try {
+    const existing = await pool.query("SELECT * FROM merchants WHERE email = $1", [email]);
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: { description: "Email already registered" } });
+    }
+    const apiKey = `key_${crypto.randomBytes(8).toString("hex")}`;
+    const apiSecret = `sec_${crypto.randomBytes(16).toString("hex")}`;
+    await pool.query(
+      "INSERT INTO merchants (id, name, email, api_key, api_secret) VALUES ($1, $2, $3, $4, $5)",
+      [crypto.randomUUID(), name, email, apiKey, sha256(apiSecret)]
+    );
+    return res.status(201).json({ name, email, api_key: apiKey, api_secret: apiSecret });
+  } catch (err) {
+    return res.status(500).json({ error: { description: "Registration failed" } });
   }
 });
 
